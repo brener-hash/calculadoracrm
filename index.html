@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculadora de Receita Perdida sem CRM | Pipedrive</title>
+<style>
+  :root {
+    --pd-green:      #25a969;
+    --pd-green-dark: #1a8a54;
+    --pd-green-bg:   #e8f7f0;
+    --pd-green-text: #0f5c38;
+    --pd-purple:     #665ff2;
+    --pd-purple-bg:  #edecfd;
+    --pd-purple-text:#2d2880;
+    --pd-dark:       #1a1a2e;
+    --pd-dark2:      #2d2d45;
+    --pd-gray:       #6b6b8a;
+    --pd-gray-light: #f0f0f8;
+    --pd-border:     #ddddf0;
+    --pd-red:        #e53e3e;
+    --pd-amber:      #d97706;
+    --pd-white:      #ffffff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif;
+    background: var(--pd-gray-light);
+    color: var(--pd-dark);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem 1rem 4rem;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 560px;
+  }
+
+  .logo {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--pd-green);
+    margin-bottom: 2rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .progress-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 2rem;
+  }
+  .pb-step {
+    flex: 1;
+    height: 3px;
+    background: var(--pd-border);
+    border-radius: 2px;
+    transition: background .3s;
+  }
+  .pb-step.done { background: var(--pd-green); }
+
+  .step { display: none; }
+  .step.active { display: block; }
+
+  h1 { font-size: 24px; font-weight: 600; margin-bottom: .4rem; line-height: 1.25; color: var(--pd-dark); }
+  .subtitle { font-size: 14px; color: var(--pd-gray); margin-bottom: 1.75rem; line-height: 1.5; }
+
+  .field-group { margin-bottom: 1.4rem; }
+  .field-label { font-size: 13px; color: var(--pd-gray); display: block; margin-bottom: 8px; }
+  .field-hint { font-size: 12px; color: #9898b8; margin-top: 5px; }
+
+  .slider-row { display: flex; align-items: center; gap: 12px; }
+  .slider-val { font-size: 15px; font-weight: 600; min-width: 80px; text-align: right; color: var(--pd-green); }
+
+  input[type=range] {
+    flex: 1;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--pd-border);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--pd-green);
+    cursor: pointer;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--pd-green);
+    border: none;
+    cursor: pointer;
+  }
+
+  .grid4 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  @media(min-width:480px){ .grid4 { grid-template-columns: repeat(4,1fr); } }
+
+  .kpi {
+    background: var(--pd-white);
+    border: 0.5px solid var(--pd-border);
+    border-radius: 10px;
+    padding: .85rem 1rem;
+  }
+  .kpi-num { font-size: 18px; font-weight: 600; line-height: 1.2; color: var(--pd-dark); }
+  .kpi-label { font-size: 11px; color: var(--pd-gray); margin-top: 3px; line-height: 1.3; }
+  .kpi-danger .kpi-num { color: var(--pd-red); }
+
+  .divider { border: none; border-top: 0.5px solid var(--pd-border); margin: 1.5rem 0; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 13px;
+    background: var(--pd-green);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s;
+    margin-top: 4px;
+  }
+  .btn-primary:hover { background: var(--pd-green-dark); }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 1px solid var(--pd-border);
+    border-radius: 10px;
+    font-size: 14px;
+    color: var(--pd-dark);
+    cursor: pointer;
+    margin-top: 10px;
+    transition: background .15s;
+  }
+  .btn-secondary:hover { background: var(--pd-gray-light); }
+
+  .result-hero {
+    background: var(--pd-dark);
+    border: none;
+    border-radius: 12px;
+    padding: 1.5rem;
+    text-align: center;
+    margin-bottom: 1.25rem;
+  }
+  .result-period { font-size: 13px; color: #9898b8; margin-bottom: 4px; }
+  .result-big { font-size: 38px; font-weight: 700; color: var(--pd-green); line-height: 1.1; }
+  .result-year { font-size: 13px; color: #9898b8; margin-top: 4px; }
+
+  .bar-wrap { margin-bottom: 1rem; }
+  .bar-label-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--pd-gray); margin-bottom: 5px; }
+  .bar-track { background: var(--pd-gray-light); border-radius: 4px; height: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 4px; transition: width .7s ease; }
+
+  .insight-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 0.5px solid var(--pd-border);
+  }
+  .insight-row:last-child { border-bottom: none; }
+  .insight-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+  .dot-red { background: var(--pd-red); }
+  .dot-amber { background: var(--pd-amber); }
+  .dot-green { background: var(--pd-green); }
+  .insight-text { font-size: 13px; color: var(--pd-gray); line-height: 1.55; }
+  .insight-text strong { color: var(--pd-dark); font-weight: 600; }
+
+  .capture-card {
+    background: var(--pd-white);
+    border: 0.5px solid var(--pd-border);
+    border-radius: 12px;
+    padding: 1.5rem;
+  }
+  .badge-info {
+    display: inline-block;
+    background: var(--pd-green-bg);
+    color: var(--pd-green-text);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: .85rem;
+  }
+  .capture-title { font-size: 20px; font-weight: 600; margin-bottom: .35rem; line-height: 1.3; color: var(--pd-dark); }
+  .capture-sub { font-size: 13px; color: var(--pd-gray); margin-bottom: 1.4rem; line-height: 1.5; }
+
+  .f-label { font-size: 13px; color: var(--pd-gray); display: block; margin-bottom: 6px; }
+  input[type=text], input[type=email], input[type=tel] {
+    width: 100%;
+    padding: 10px 13px;
+    font-size: 14px;
+    border: 1px solid var(--pd-border);
+    border-radius: 8px;
+    background: var(--pd-white);
+    color: var(--pd-dark);
+    outline: none;
+    transition: border-color .15s;
+    margin-bottom: 1rem;
+  }
+  input[type=text]:focus, input[type=email]:focus, input[type=tel]:focus {
+    border-color: var(--pd-green);
+  }
+  input.error { border-color: var(--pd-red) !important; }
+
+  .select-group {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 1.25rem;
+  }
+  .select-btn {
+    padding: 9px 8px;
+    font-size: 12px;
+    text-align: center;
+    border: 1px solid var(--pd-border);
+    border-radius: 8px;
+    cursor: pointer;
+    background: var(--pd-white);
+    color: var(--pd-gray);
+    transition: all .15s;
+    line-height: 1.4;
+  }
+  .select-btn.selected {
+    border-color: var(--pd-green);
+    background: var(--pd-green-bg);
+    color: var(--pd-green-text);
+    font-weight: 600;
+  }
+  .select-btn:hover { background: var(--pd-gray-light); }
+
+  .privacy { font-size: 11px; color: #9898b8; text-align: center; margin-top: .85rem; line-height: 1.5; }
+
+  .thanks { text-align: center; padding: 2.5rem 1rem; display: none; }
+  .thanks-icon {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: var(--pd-green-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.25rem;
+  }
+  .thanks h2 { font-size: 20px; font-weight: 600; margin-bottom: .4rem; color: var(--pd-dark); }
+  .thanks p { font-size: 14px; color: var(--pd-gray); line-height: 1.6; max-width: 360px; margin: 0 auto 1.5rem; }
+
+  .powered {
+    text-align: center;
+    font-size: 11px;
+    color: #9898b8;
+    margin-top: 2rem;
+  }
+  .powered a { color: var(--pd-green); text-decoration: none; font-weight: 500; }
+  .powered a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="logo">pipedrive · Diagnóstico de Vendas</div>
+
+  <div class="progress-bar" id="progress">
+    <div class="pb-step done" id="pb0"></div>
+    <div class="pb-step" id="pb1"></div>
+    <div class="pb-step" id="pb2"></div>
+  </div>
+
+  <!-- STEP 0 — Calculadora -->
+  <div class="step active" id="step0">
+    <h1>Quanto você perde sem CRM?</h1>
+    <p class="subtitle">Responda 4 perguntas e veja o impacto em reais no seu negócio.</p>
+
+    <div class="field-group">
+      <label class="field-label">Leads novos por mês</label>
+      <div class="slider-row">
+        <input type="range" id="leads" min="10" max="500" step="10" value="80" oninput="upd()">
+        <span class="slider-val" id="leads-v">80</span>
+      </div>
+      <div class="field-hint">Inclua todos os canais: indicações, redes sociais, site, prospecção</div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Ticket médio da venda</label>
+      <div class="slider-row">
+        <input type="range" id="ticket" min="500" max="50000" step="500" value="3000" oninput="upd()">
+        <span class="slider-val" id="ticket-v">R$ 3.000</span>
+      </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Taxa de conversão atual</label>
+      <div class="slider-row">
+        <input type="range" id="conv" min="1" max="60" step="1" value="15" oninput="upd()">
+        <span class="slider-val" id="conv-v">15%</span>
+      </div>
+      <div class="field-hint">Sem CRM, a média B2B fica entre 10% e 18%</div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label">Vendedores na equipe</label>
+      <div class="slider-row">
+        <input type="range" id="sellers" min="1" max="20" step="1" value="3" oninput="upd()">
+        <span class="slider-val" id="sellers-v">3</span>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+    <p style="font-size:13px;color:#6b6b8a;margin-bottom:.85rem">Prévia do impacto mensal</p>
+    <div class="grid4">
+      <div class="kpi kpi-danger"><div class="kpi-num" id="prev-lost">—</div><div class="kpi-label">Receita perdida/mês</div></div>
+      <div class="kpi"><div class="kpi-num" id="prev-leads">—</div><div class="kpi-label">Leads esquecidos</div></div>
+      <div class="kpi"><div class="kpi-num" id="prev-time">—</div><div class="kpi-label">Horas desperdiçadas</div></div>
+      <div class="kpi kpi-danger"><div class="kpi-num" id="prev-year">—</div><div class="kpi-label">Perda anual</div></div>
+    </div>
+
+    <button class="btn-primary" onclick="goStep(1)">Ver diagnóstico completo →</button>
+  </div>
+
+  <!-- STEP 1 — Diagnóstico -->
+  <div class="step" id="step1">
+    <h1>Onde a receita está vazando</h1>
+
+    <div class="result-hero">
+      <div class="result-period">Você perde por mês</div>
+      <div class="result-big" id="res-main">—</div>
+      <div class="result-year" id="res-year">— por ano</div>
+    </div>
+
+    <p style="font-size:13px;color:#6b6b8a;margin-bottom:.85rem">Distribuição das perdas</p>
+
+    <div class="bar-wrap">
+      <div class="bar-label-row"><span>Leads sem follow-up</span><span id="b1-val">—</span></div>
+      <div class="bar-track"><div class="bar-fill" id="b1" style="background:#e53e3e;width:0%"></div></div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-label-row"><span>Oportunidades perdidas por demora</span><span id="b2-val">—</span></div>
+      <div class="bar-track"><div class="bar-fill" id="b2" style="background:#d97706;width:0%"></div></div>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-label-row"><span>Retrabalho e reuniões sem contexto</span><span id="b3-val">—</span></div>
+      <div class="bar-track"><div class="bar-fill" id="b3" style="background:#665ff2;width:0%"></div></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="insight-row">
+      <div class="insight-dot dot-red"></div>
+      <div class="insight-text" id="ins1"></div>
+    </div>
+    <div class="insight-row">
+      <div class="insight-dot dot-amber"></div>
+      <div class="insight-text" id="ins2"></div>
+    </div>
+    <div class="insight-row">
+      <div class="insight-dot dot-green"></div>
+      <div class="insight-text" id="ins3"></div>
+    </div>
+
+    <div class="divider"></div>
+    <button class="btn-primary" onclick="goStep(2)">Quero recuperar essa receita →</button>
+    <button class="btn-secondary" onclick="goStep(0)">← Ajustar números</button>
+  </div>
+
+  <!-- STEP 2 — Captura -->
+  <div class="step" id="step2">
+    <div class="capture-card" id="capture-card">
+      <span class="badge-info">Diagnóstico personalizado gratuito</span>
+      <p class="capture-title">Receba o plano para recuperar <span id="cap-valor">—</span></p>
+      <p class="capture-sub">Enviamos um diagnóstico completo + proposta de implementação Pipedrive personalizada para o seu negócio.</p>
+
+      <label class="f-label">Nome</label>
+      <input type="text" id="cap-nome" placeholder="Seu nome completo">
+
+      <label class="f-label">E-mail comercial</label>
+      <input type="email" id="cap-email" placeholder="voce@empresa.com.br">
+
+      <label class="f-label">WhatsApp</label>
+      <input type="tel" id="cap-tel" placeholder="(11) 9 0000-0000">
+
+      <label class="f-label" style="margin-bottom:8px">Maior desafio em vendas hoje</label>
+      <div class="select-group" id="desafio-group">
+        <div class="select-btn" onclick="sel(this,'desafio')">Perco leads por falta de follow-up</div>
+        <div class="select-btn" onclick="sel(this,'desafio')">Não sei onde estão as oportunidades</div>
+        <div class="select-btn" onclick="sel(this,'desafio')">Equipe não usa o sistema atual</div>
+        <div class="select-btn" onclick="sel(this,'desafio')">Falta visibilidade do funil</div>
+      </div>
+
+      <label class="f-label" style="margin-bottom:8px">Urgência para implementar</label>
+      <div class="select-group" id="urgencia-group">
+        <div class="select-btn" onclick="sel(this,'urgencia')">Agora — preciso resolver já</div>
+        <div class="select-btn" onclick="sel(this,'urgencia')">Nos próximos 30 dias</div>
+        <div class="select-btn" onclick="sel(this,'urgencia')">Próximo trimestre</div>
+        <div class="select-btn" onclick="sel(this,'urgencia')">Ainda estou pesquisando</div>
+      </div>
+
+      <button class="btn-primary" onclick="submitForm()">Receber diagnóstico gratuito →</button>
+      <p class="privacy">Sem spam. Você receberá apenas o diagnóstico e a proposta personalizada.</p>
+    </div>
+
+    <div class="thanks" id="thanks">
+      <div class="thanks-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <polyline points="4,12 10,18 20,7" stroke="#25a969" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h2>Diagnóstico enviado!</h2>
+      <p>Você receberá o plano de recuperação de receita em até 24h no e-mail informado.</p>
+      <button class="btn-secondary" onclick="goStep(0)" style="max-width:320px;margin:0 auto">← Fazer novo cálculo</button>
+    </div>
+  </div>
+
+  <div class="powered">Desenvolvido com Pipedrive · <a href="#">Falar com consultor</a></div>
+
+</div>
+
+<script>
+  // ─── CONFIGURAÇÃO ───────────────────────────────────────────────
+  // Cole aqui a URL do seu webhook (Zapier, Make, n8n, etc.)
+  var WEBHOOK_URL = '';
+  // ────────────────────────────────────────────────────────────────
+
+  var state = { leads: 80, ticket: 3000, conv: 15, sellers: 3 };
+
+  function fmt(v) {
+    return 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+  }
+
+  function calc() {
+    var leads = state.leads, ticket = state.ticket;
+    var conv = state.conv / 100, sellers = state.sellers;
+    var gainConv = Math.min(conv + 0.12, 0.60);
+    var currentRev = leads * conv * ticket;
+    var potentialRev = leads * gainConv * ticket;
+    var lostFollowup = leads * 0.35 * ticket * conv;
+    var lostDelay    = leads * 0.25 * ticket * conv * 0.5;
+    var lostRework   = sellers * 3 * ticket * conv * 0.15;
+    var total        = lostFollowup + lostDelay + lostRework;
+    var lostLeads    = Math.round(leads * 0.35);
+    var wastedHours  = sellers * 8;
+    return { total, lostFollowup, lostDelay, lostRework,
+             lostLeads, wastedHours, currentRev, potentialRev };
+  }
+
+  function upd() {
+    state.leads   = +document.getElementById('leads').value;
+    state.ticket  = +document.getElementById('ticket').value;
+    state.conv    = +document.getElementById('conv').value;
+    state.sellers = +document.getElementById('sellers').value;
+    document.getElementById('leads-v').textContent  = state.leads;
+    document.getElementById('ticket-v').textContent = 'R$ ' + state.ticket.toLocaleString('pt-BR');
+    document.getElementById('conv-v').textContent   = state.conv + '%';
+    document.getElementById('sellers-v').textContent = state.sellers;
+    var r = calc();
+    document.getElementById('prev-lost').textContent  = fmt(r.total);
+    document.getElementById('prev-leads').textContent = Math.round(r.lostLeads);
+    document.getElementById('prev-time').textContent  = Math.round(r.wastedHours) + 'h';
+    document.getElementById('prev-year').textContent  = fmt(r.total * 12);
+  }
+
+  function goStep(n) {
+    var r = calc();
+    document.querySelectorAll('.step').forEach(function(s, i) {
+      s.classList.toggle('active', i === n);
+    });
+    for (var i = 0; i < 3; i++) {
+      document.getElementById('pb' + i).classList.toggle('done', i <= n);
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (n === 1) {
+      document.getElementById('res-main').textContent = fmt(r.total);
+      document.getElementById('res-year').textContent = fmt(r.total * 12) + ' por ano';
+      var max = r.lostFollowup + r.lostDelay + r.lostRework;
+      setTimeout(function() {
+        document.getElementById('b1').style.width = Math.round(r.lostFollowup / max * 100) + '%';
+        document.getElementById('b2').style.width = Math.round(r.lostDelay    / max * 100) + '%';
+        document.getElementById('b3').style.width = Math.round(r.lostRework   / max * 100) + '%';
+      }, 80);
+      document.getElementById('b1-val').textContent = fmt(r.lostFollowup);
+      document.getElementById('b2-val').textContent = fmt(r.lostDelay);
+      document.getElementById('b3-val').textContent = fmt(r.lostRework);
+      var convMais = Math.round(state.conv + 12);
+      document.getElementById('ins1').innerHTML =
+        'Com ' + state.leads + ' leads/mês, aproximadamente <strong>' + r.lostLeads +
+        ' leads</strong> nunca recebem um segundo contato. Cada um vale em média <strong>' +
+        fmt(state.ticket * state.conv / 100) + '</strong> em receita esperada.';
+      document.getElementById('ins2').innerHTML =
+        'Sua taxa de conversão atual é <strong>' + state.conv + '%</strong>. Com CRM, equipes similares atingem <strong>' +
+        convMais + '%+</strong> — isso representa <strong>' +
+        fmt(r.potentialRev - r.currentRev) + '</strong> a mais por mês.';
+      document.getElementById('ins3').innerHTML =
+        'Com <strong>' + state.sellers + ' vendedor' + (state.sellers > 1 ? 'es' : '') +
+        '</strong> perdendo ~8h/mês em retrabalho, o potencial de recuperação só em produtividade é <strong>' +
+        fmt(r.lostRework) + '</strong>/mês.';
+    }
+
+    if (n === 2) {
+      document.getElementById('cap-valor').textContent = fmt(r.total) + '/mês';
+      document.getElementById('capture-card').style.display = 'block';
+      document.getElementById('thanks').style.display = 'none';
+    }
+  }
+
+  function sel(el, group) {
+    document.getElementById(group + '-group')
+      .querySelectorAll('.select-btn')
+      .forEach(function(b) { b.classList.remove('selected'); });
+    el.classList.add('selected');
+  }
+
+  async function submitForm() {
+    var nome  = document.getElementById('cap-nome').value.trim();
+    var email = document.getElementById('cap-email').value.trim();
+    var tel   = document.getElementById('cap-tel').value.trim();
+
+    document.getElementById('cap-nome').classList.toggle('error', !nome);
+    document.getElementById('cap-email').classList.toggle('error', !email);
+    if (!nome || !email) return;
+
+    var r = calc();
+    var desafio = (document.querySelector('#desafio-group .selected') || {}).textContent || '';
+    var urgencia = (document.querySelector('#urgencia-group .selected') || {}).textContent || '';
+
+    var payload = {
+      nome, email, tel, desafio, urgencia,
+      leads_mes:            state.leads,
+      ticket_medio:         state.ticket,
+      taxa_conversao:       state.conv,
+      vendedores:           state.sellers,
+      receita_perdida_mes:  Math.round(r.total),
+      receita_perdida_ano:  Math.round(r.total * 12)
+    };
+
+    if (WEBHOOK_URL) {
+      try {
+        await fetch(WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {
+        console.error('Webhook error:', e);
+      }
+    } else {
+      console.log('Lead capturado (webhook não configurado):', payload);
+    }
+
+    document.getElementById('capture-card').style.display = 'none';
+    document.getElementById('thanks').style.display = 'block';
+  }
+
+  upd();
+</script>
+</body>
+</html>
